@@ -12,14 +12,10 @@ MODEL_NAME = "nlpaueb/legal-bert-base-uncased"
 ENTITY_TO_CUAD = {
     "PARTIES": "Parties",
     "AGREEMENT_DATE": "Agreement Date",
-    "EFFECTIVE_DATE": "Effective Date",
     "EXPIRATION_DATE": "Expiration Date",
     "GOVERNING_LAW": "Governing Law",
     "ANTI_ASSIGNMENT": "Anti-Assignment",
     "RENEWAL_TERM": "Renewal Term",
-    "NOTICE_PERIOD_TO_TERMINATE_RENEWAL": "Notice Period To Terminate Renewal",
-    "NON_COMPETE": "Non-Compete",
-    "EXCLUSIVITY": "Exclusivity",
 }
 
 # Build the BIO label list: O + B-/I- for each entity
