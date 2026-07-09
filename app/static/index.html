@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal NER — Contract Entity Extractor</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #0f172a; color: #e2e8f0; line-height: 1.6;
+            min-height: 100vh; padding: 2rem 1rem;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { font-size: 1.8rem; margin-bottom: 0.3rem; color: #f8fafc; }
+        .subtitle { color: #94a3b8; margin-bottom: 1.5rem; font-size: 0.95rem; }
+        textarea {
+            width: 100%; min-height: 200px; padding: 1rem;
+            background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+            color: #e2e8f0; font-size: 0.95rem; resize: vertical; font-family: inherit;
+        }
+        textarea:focus { outline: none; border-color: #6366f1; }
+        button {
+            padding: 0.75rem 2rem; background: #6366f1;
+            color: white; border: none; border-radius: 8px; font-size: 1rem;
+            cursor: pointer; font-weight: 600; transition: background 0.2s;
+        }
+        button:hover { background: #4f46e5; }
+        button:disabled { background: #475569; cursor: not-allowed; }
+        .examples { margin-bottom: 1rem; }
+        .examples-label { font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem; }
+        .example-btn {
+            background: transparent; border: 1px solid #334155; color: #94a3b8;
+            padding: 0.4rem 0.9rem; font-size: 0.85rem; margin: 0 0.4rem 0.4rem 0;
+            border-radius: 6px;
+        }
+        .example-btn:hover { background: #1e293b; color: #e2e8f0; }
+        .actions { margin-top: 1rem; }
+        .results { margin-top: 2rem; }
+        .entity-group {
+            background: #1e293b; border-radius: 8px; padding: 1rem 1.25rem;
+            margin-bottom: 0.75rem; border-left: 3px solid #6366f1;
+        }
+        .entity-label {
+            font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
+            color: #818cf8; font-weight: 700; margin-bottom: 0.5rem;
+        }
+        .entity-value {
+            background: #334155; padding: 0.35rem 0.7rem; border-radius: 5px;
+            display: inline-block; margin: 0.2rem 0.2rem 0.2rem 0; font-size: 0.9rem;
+        }
+        .empty { color: #64748b; font-style: italic; }
+        .loading { color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Legal NER — Contract Entity Extractor</h1>
+        <p class="subtitle">Fine-tuned LegalBERT extracts key clauses (parties, dates, governing law, anti-assignment, and renewal terms) from legal contracts.</p>
+
+        <div class="examples">
+            <div class="examples-label">Try an example:</div>
+            <button class="example-btn" onclick="loadExample(0)">Software License</button>
+            <button class="example-btn" onclick="loadExample(1)">Consulting Agreement</button>
+            <button class="example-btn" onclick="loadExample(2)">Distribution Agreement</button>
+        </div>
+
+        <textarea id="input" placeholder="Paste contract text here, or load an example above..."></textarea>
+
+        <div class="actions">
+            <button id="extractBtn" onclick="extract()">Extract Entities</button>
+        </div>
+
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        const EXAMPLES = [
+            `THIS SOFTWARE LICENSE AGREEMENT is entered into as of March 15, 2021, by and between Nimbus Technologies Inc., a California corporation ("Licensor"), and Redwood Analytics LLC, a Delaware limited liability company ("Licensee"). This Agreement shall be governed by and construed in accordance with the laws of the State of California. The initial term of this Agreement shall commence on the Effective Date and continue for a period of three (3) years, expiring on March 15, 2024. This Agreement shall automatically renew for successive one-year terms unless either party provides written notice of non-renewal at least sixty (60) days prior to the end of the then-current term. Neither party may assign this Agreement, in whole or in part, without the prior written consent of the other party.`,
+
+            `THIS CONSULTING AGREEMENT is made and entered into on the 8th day of January, 2020, between Meridian Advisory Group, Inc. ("Company") and Blackstone Consulting Partners LLC ("Consultant"). The rights and obligations of the parties under this Agreement shall be governed by the laws of the State of New York. This Agreement shall be effective as of January 8, 2020, and shall remain in effect until December 31, 2022, unless terminated earlier in accordance with the provisions herein. Upon expiration of the initial term, this Agreement may be renewed for an additional two (2) year period upon mutual written agreement of both parties. Consultant shall not assign or transfer any of its rights or obligations under this Agreement without the express written approval of the Company.`,
+
+            `THIS DISTRIBUTION AGREEMENT (the "Agreement") is dated as of the 22nd day of June, 2019, and is made by and between Coastal Beverage Corporation, a Florida corporation ("Supplier"), and Summit Distribution Services LLC ("Distributor"). This Agreement and all matters arising out of it shall be governed by the laws of the State of Texas. The term of this Agreement shall begin on the effective date of June 22, 2019, and shall expire on June 21, 2024, unless sooner terminated. Thereafter, the Agreement shall renew automatically for consecutive twelve-month periods. This Agreement is personal to the Distributor and may not be assigned, delegated, or otherwise transferred without Supplier's prior written consent.`
+        ];
+
+        function loadExample(i) {
+            document.getElementById('input').value = EXAMPLES[i];
+        }
+
+        async function extract() {
+            const text = document.getElementById('input').value.trim();
+            const results = document.getElementById('results');
+            const btn = document.getElementById('extractBtn');
+
+            if (!text) {
+                results.innerHTML = '<p class="empty">Please enter some contract text.</p>';
+                return;
+            }
+
+            btn.disabled = true;
+            results.innerHTML = '<p class="loading">Analyzing contract...</p>';
+
+            try {
+                const res = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const data = await res.json();
+                const entities = data.entities || {};
+
+                if (Object.keys(entities).length === 0) {
+                    results.innerHTML = '<p class="empty">No entities detected in this text.</p>';
+                } else {
+                    let html = '';
+                    for (const [label, values] of Object.entries(entities)) {
+                        html += `<div class="entity-group"><div class="entity-label">${label.replace(/_/g, ' ')}</div>`;
+                        html += values.map(v => `<span class="entity-value">${v}</span>`).join('');
+                        html += `</div>`;
+                    }
+                    results.innerHTML = html;
+                }
+            } catch (err) {
+                results.innerHTML = '<p class="empty">Error: ' + err.message + '</p>';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

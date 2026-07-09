@@ -6,3 +6,7 @@ scikit-learn
 pandas
 numpy
 jupyter
+
+fastapi
+uvicorn[standard]
+pydantic

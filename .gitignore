@@ -8,3 +8,4 @@ data/*.zip
 *.bin
 .env
 .DS_Store
+legal-ner-model/
