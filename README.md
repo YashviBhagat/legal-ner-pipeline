@@ -1,3 +1,11 @@
+
+
+https://github.com/user-attachments/assets/53e67601-7c1c-400b-b0e3-12cd000c71aa
+
+
+
+
+
 # Legal NER Pipeline
 
 **Fine-tuning LegalBERT for Named Entity Recognition on legal contracts.** This project extracts key clauses — parties, dates, governing law, anti-assignment, and renewal terms — from commercial legal contracts sourced from SEC EDGAR filings.
